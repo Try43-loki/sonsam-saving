@@ -2,25 +2,47 @@ package com.example.sonam_saving.presentation.settings
 
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
+import com.example.sonam_saving.core.result.Result
+import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.domain.model.AccountQr
+import com.example.sonam_saving.domain.model.NotificationSettings
+import com.example.sonam_saving.domain.model.UserProfile
 import kotlinx.coroutines.launch
 
-class SettingsViewModel : BaseViewModel<SettingsState, SettingsIntent, SettingsEffect>(SettingsState()) {
+data class SettingsState(
+    val isLoading: Boolean = true,
+    val user: UserProfile? = null,
+    val qr: AccountQr? = null,
+    val notificationSettings: NotificationSettings? = null
+)
+
+sealed interface SettingsIntent {
+    data object Load : SettingsIntent
+}
+
+class SettingsViewModel(
+    private val repository: MockFinanceRepository = MockFinanceRepository()
+) : BaseViewModel<SettingsState, SettingsIntent, Nothing>(SettingsState()) {
 
     init {
-        handleIntent(SettingsIntent.LoadSettings)
+        handleIntent(SettingsIntent.Load)
     }
 
     override fun handleIntent(intent: SettingsIntent) {
-        when (intent) {
-            is SettingsIntent.LoadSettings -> loadSettings()
-        }
-    }
-
-    private fun loadSettings() {
-        viewModelScope.launch {
-            setState { copy(isLoading = true, error = null) }
-            // TODO: Load settings
-            setState { copy(isLoading = false) }
+        if (intent is SettingsIntent.Load) {
+            viewModelScope.launch {
+                setState { copy(isLoading = true) }
+                val user = repository.getUserProfile()
+                val qr = repository.getAccountQr()
+                val settings = repository.getNotificationSettings()
+                if (user is Result.Success && qr is Result.Success && settings is Result.Success) {
+                    setState {
+                        copy(isLoading = false, user = user.data, qr = qr.data, notificationSettings = settings.data)
+                    }
+                } else {
+                    setState { copy(isLoading = false) }
+                }
+            }
         }
     }
 }

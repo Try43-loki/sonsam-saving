@@ -1,18 +1,21 @@
 package com.example.sonam_saving.presentation.transaction_list
 
-// STATE
+import com.example.sonam_saving.domain.model.Transaction
+import com.example.sonam_saving.domain.model.TransactionType
+
 data class TransactionListState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
+    val items: List<Transaction> = emptyList(),
+    val filterType: TransactionType? = null,
     val error: String? = null
 )
 
-// INTENT
-sealed class TransactionListIntent {
-    object LoadTransactions : TransactionListIntent()
+sealed interface TransactionListIntent {
+    data object Load : TransactionListIntent
+    /** Switch between All / Income / Expense filter chips. */
+    data class FilterByType(val type: TransactionType?) : TransactionListIntent
 }
 
-// EFFECT
-sealed class TransactionListEffect {
-    data class NavigateTo(val destination: String) : TransactionListEffect()
-    data class ShowError(val message: String) : TransactionListEffect()
+sealed interface TransactionListEffect {
+    data class OpenDetail(val id: String) : TransactionListEffect
 }

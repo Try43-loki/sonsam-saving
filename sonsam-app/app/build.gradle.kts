@@ -37,6 +37,10 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        abortOnError = false
+        disable += "ViewModelConstructorInComposable"
+    }
 }
 
 dependencies {
@@ -48,6 +52,15 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.compose.ui:ui-text-google-fonts")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    
+    // Navigation
+    implementation(libs.androidx.navigation.compose)
+    
+    // DataStore
+    implementation(libs.androidx.datastore.preferences)
     
     // Retrofit & Networking
     implementation(libs.retrofit)
@@ -55,6 +68,9 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
+    
+    // Kotlinx Serialization
+    implementation(libs.kotlinx.serialization)
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

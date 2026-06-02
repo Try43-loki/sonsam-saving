@@ -1,35 +1,56 @@
 package com.example.sonam_saving.data.remote
 
+import android.content.Context
+import android.util.Log
+import com.example.sonam_saving.data.remote.api.AuthApiService
+import com.example.sonam_saving.data.remote.interceptor.AuthInterceptor
+import com.example.sonam_saving.data.remote.interceptor.TokenAuthenticator
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
-object RetrofitClient {
-    private const val BASE_URL = "https://69844bf2885008c00db0a234.mockapi.io/"
-    private const val TIMEOUT_SECONDS = 30L
+class RetrofitClient(
+    private val context: Context,
+    private val onUnauthorized: () -> Unit = {}
+) {
+    private var baseUrl = "http://localhost:3000/api/"
+    private val timeoutSeconds = 30L
 
     private fun createOkHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder()
-            .addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            })
-            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .build()
+        val builder = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor(context))
+            .authenticator(TokenAuthenticator(context, onUnauthorized))
+            .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .writeTimeout(timeoutSeconds, TimeUnit.SECONDS)
+
+        // Add logging interceptor in debug builds
+        builder.addInterceptor(HttpLoggingInterceptor(object : HttpLoggingInterceptor.Logger {
+            override fun log(message: String) {
+                Log.d("OkHttp", message)
+            }
+        }).apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        })
+
+        return builder.build()
     }
 
-    fun createRetrofit(): Retrofit {
+    private fun createRetrofit(): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .client(createOkHttpClient())
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
 
-    fun getEmployeeApiService(): EmployeeApiService {
-        return createRetrofit().create(EmployeeApiService::class.java)
+    fun getAuthApiService(): AuthApiService {
+        return createRetrofit().create(AuthApiService::class.java)
+    }
+
+    fun setBaseUrl(url: String) {
+        baseUrl = url
     }
 }

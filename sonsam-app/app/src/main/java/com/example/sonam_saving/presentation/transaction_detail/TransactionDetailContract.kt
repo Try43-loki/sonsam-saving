@@ -1,18 +1,20 @@
 package com.example.sonam_saving.presentation.transaction_detail
 
-// STATE
+import com.example.sonam_saving.domain.model.Transaction
+
 data class TransactionDetailState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
+    val transaction: Transaction? = null,
+    val canEdit: Boolean = false,
     val error: String? = null
 )
 
-// INTENT
-sealed class TransactionDetailIntent {
-    data class LoadTransaction(val transactionId: String) : TransactionDetailIntent()
+sealed interface TransactionDetailIntent {
+    data object Load : TransactionDetailIntent
+    data object Delete : TransactionDetailIntent
 }
 
-// EFFECT
-sealed class TransactionDetailEffect {
-    object NavigateBack : TransactionDetailEffect()
-    data class ShowError(val message: String) : TransactionDetailEffect()
+sealed interface TransactionDetailEffect {
+    data object Deleted : TransactionDetailEffect
+    data class OpenEdit(val id: String) : TransactionDetailEffect
 }
