@@ -9,22 +9,25 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sonam_saving.domain.model.TransactionType
+import com.example.sonam_saving.ui.components.*
 import com.example.sonam_saving.ui.theme.*
 import com.example.sonam_saving.ui.util.CategoryIcons
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
-/**
- * Add or edit a manual transaction — amount, type toggle, category grid, note.
- */
 @Composable
 fun TransactionAddScreen(
     prefilledType: String?,
@@ -36,46 +39,51 @@ fun TransactionAddScreen(
     )
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM d, yyyy") }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { if (it is TransactionAddEffect.Saved) onSaved() }
     }
 
+    if (showDatePicker) {
+        TransactionDatePicker(
+            initialDate = state.date,
+            onDismiss = { showDatePicker = false },
+            onPicked = {
+                viewModel.handleIntent(TransactionAddIntent.DateChanged(it))
+                showDatePicker = false
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmBg)
-            .padding(20.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-            Text(
-                if (state.isEditMode) "Edit Transaction" else "Add Transaction",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextDark
-            )
-        }
+        SubScreenHeader(
+            title = if (state.isEditMode) "Edit transaction" else "Add transaction",
+            onBack = onBack
+        )
 
         if (state.isTransferLocked) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "This transaction came from a transfer and cannot be changed.",
+                "Transfer transactions cannot be edited.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
+                color = TextOnImageMuted
             )
         }
 
         Spacer(Modifier.height(16.dp))
 
-        // Income / Expense toggle
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TypeToggle("Income", state.type == TransactionType.INCOME, !state.isTransferLocked) {
-                viewModel.handleIntent(TransactionAddIntent.TypeChanged(TransactionType.INCOME))
+            SonamFilterChip("Income", state.type == TransactionType.INCOME) {
+                if (!state.isTransferLocked) viewModel.handleIntent(TransactionAddIntent.TypeChanged(TransactionType.INCOME))
             }
-            TypeToggle("Expense", state.type == TransactionType.EXPENSE, !state.isTransferLocked) {
-                viewModel.handleIntent(TransactionAddIntent.TypeChanged(TransactionType.EXPENSE))
+            SonamFilterChip("Expense", state.type == TransactionType.EXPENSE) {
+                if (!state.isTransferLocked) viewModel.handleIntent(TransactionAddIntent.TypeChanged(TransactionType.EXPENSE))
             }
         }
 
@@ -87,27 +95,47 @@ fun TransactionAddScreen(
             label = { Text("Amount") },
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isTransferLocked,
-            shape = RoundedCornerShape(16.dp)
+            shape = SonamFieldShape,
+            colors = sonamTextFieldColors(),
+            singleLine = true
         )
 
         Spacer(Modifier.height(16.dp))
-        Text("Category", style = MaterialTheme.typography.titleMedium, color = TextDark)
+
+        OutlinedTextField(
+            value = state.date.format(dateFormatter),
+            onValueChange = {},
+            readOnly = true,
+            enabled = !state.isTransferLocked,
+            label = { Text("Date") },
+            modifier = Modifier.fillMaxWidth(),
+            shape = SonamFieldShape,
+            colors = sonamTextFieldColors(),
+            trailingIcon = {
+                IconButton(onClick = { if (!state.isTransferLocked) showDatePicker = true }) {
+                    Icon(Icons.Outlined.CalendarMonth, contentDescription = "Pick date", tint = PrimaryBlue)
+                }
+            }
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Text("Category", style = MaterialTheme.typography.titleMedium, color = TextOnImage, fontWeight = FontWeight.SemiBold)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.heightIn(max = 220.dp)
+            modifier = Modifier.heightIn(max = 220.dp).padding(top = 8.dp)
         ) {
             items(state.categories) { cat ->
                 val selected = state.selectedCategoryId == cat.id
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (selected) PrimaryTeal.copy(0.15f) else CardWhite)
+                        .background(if (selected) PrimaryBlue.copy(0.12f) else CardWhite)
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) PrimaryTeal else DividerGray,
+                            color = if (selected) PrimaryBlue else DividerGray,
                             shape = RoundedCornerShape(16.dp)
                         )
                         .clickable(enabled = !state.isTransferLocked) {
@@ -132,7 +160,8 @@ fun TransactionAddScreen(
             label = { Text("Note (optional)") },
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isTransferLocked,
-            shape = RoundedCornerShape(16.dp)
+            shape = SonamFieldShape,
+            colors = sonamTextFieldColors()
         )
 
         state.error?.let {
@@ -142,25 +171,44 @@ fun TransactionAddScreen(
 
         Spacer(Modifier.weight(1f))
 
-        Button(
+        SonamPrimaryButton(
+            text = "Save",
             onClick = { viewModel.handleIntent(TransactionAddIntent.Save) },
-            enabled = !state.isTransferLocked && !state.isLoading,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryTeal)
-        ) {
-            if (state.isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = CardWhite)
-            else Text("Save")
-        }
+            enabled = !state.isTransferLocked,
+            loading = state.isLoading
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TypeToggle(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label) }, enabled = enabled)
+private fun TransactionDatePicker(
+    initialDate: LocalDate,
+    onDismiss: () -> Unit,
+    onPicked: (LocalDate) -> Unit
+) {
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialDate
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                pickerState.selectedDateMillis?.let { millis ->
+                    val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    onPicked(picked)
+                } ?: onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    ) {
+        DatePicker(state = pickerState)
+    }
 }
 
-// ViewModel needs transaction id in factory — standard pattern for nav args
 class TransactionAddViewModelFactory(
     private val prefilledType: String?,
     private val transactionId: String?

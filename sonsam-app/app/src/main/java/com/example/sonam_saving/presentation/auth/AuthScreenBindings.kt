@@ -15,7 +15,6 @@ import com.example.sonam_saving.presentation.auth.verify.VerifyEmailState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Lets auth screens work with real or mock ViewModels during UI preview. */
 interface LoginScreenHost {
     val state: StateFlow<LoginState>
     val effect: Flow<LoginEffect>

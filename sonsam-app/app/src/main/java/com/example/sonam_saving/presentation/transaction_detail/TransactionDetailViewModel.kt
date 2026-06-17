@@ -3,7 +3,8 @@ package com.example.sonam_saving.presentation.transaction_detail
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
 import com.example.sonam_saving.domain.model.TransactionSource
 import kotlinx.coroutines.launch
 
@@ -12,7 +13,7 @@ import kotlinx.coroutines.launch
  */
 class TransactionDetailViewModel(
     private val transactionId: String,
-    private val repository: MockFinanceRepository = MockFinanceRepository()
+    private val repository: FinanceRepository = ServiceLocator.finance
 ) : BaseViewModel<TransactionDetailState, TransactionDetailIntent, TransactionDetailEffect>(TransactionDetailState()) {
 
     init {
@@ -22,7 +23,17 @@ class TransactionDetailViewModel(
     override fun handleIntent(intent: TransactionDetailIntent) {
         when (intent) {
             TransactionDetailIntent.Load -> load()
-            TransactionDetailIntent.Delete -> sendEffect(TransactionDetailEffect.Deleted)
+            TransactionDetailIntent.Delete -> delete()
+        }
+    }
+
+    private fun delete() {
+        viewModelScope.launch {
+            when (val r = repository.deleteTransaction(transactionId)) {
+                is Result.Success -> sendEffect(TransactionDetailEffect.Deleted)
+                is Result.Error -> setState { copy(error = r.message) }
+                else -> Unit
+            }
         }
     }
 

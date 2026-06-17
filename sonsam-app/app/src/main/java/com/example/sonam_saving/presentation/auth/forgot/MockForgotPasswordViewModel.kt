@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** Forgot/reset password UI preview without API. */
 class MockForgotPasswordViewModel(
     private val repository: MockAuthRepository = MockAuthRepository()
 ) : ViewModel(), com.example.sonam_saving.presentation.auth.ForgotPasswordScreenHost {
@@ -23,6 +22,13 @@ class MockForgotPasswordViewModel(
         when (intent) {
             is ForgotPasswordIntent.EmailChanged -> _state.value = _state.value.copy(email = intent.value)
             is ForgotPasswordIntent.CodeChanged -> _state.value = _state.value.copy(resetCode = intent.value.take(6))
+            ForgotPasswordIntent.SubmitCode -> {
+                if (_state.value.resetCode.length != 6) {
+                    _state.value = _state.value.copy(errorMessage = "Code must be 6 digits")
+                } else {
+                    _state.value = _state.value.copy(step = 3, errorMessage = null)
+                }
+            }
             is ForgotPasswordIntent.PasswordChanged -> _state.value = _state.value.copy(newPassword = intent.value)
             is ForgotPasswordIntent.ConfirmPasswordChanged -> _state.value = _state.value.copy(confirmPassword = intent.value)
             ForgotPasswordIntent.RequestReset -> viewModelScope.launch {

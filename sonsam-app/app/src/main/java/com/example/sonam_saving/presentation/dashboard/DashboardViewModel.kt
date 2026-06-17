@@ -2,39 +2,57 @@ package com.example.sonam_saving.presentation.dashboard
 
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
+import com.example.sonam_saving.core.event.DataRefreshBus
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
 import com.example.sonam_saving.ui.util.MoneyFormatter
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/**
- * Loads dashboard data from [MockFinanceRepository].
- * When you connect the API, inject real repositories here — the screen code stays the same.
- */
 class DashboardViewModel(
-    private val repository: MockFinanceRepository = MockFinanceRepository()
-) : BaseViewModel<DashboardState, DashboardIntent, DashboardEffect>(DashboardState()) {
+    private val repository: FinanceRepository = ServiceLocator.finance
+) : BaseViewModel<DashboardState, DashboardIntent, Nothing>(DashboardState()) {
+
+    private var lastVersion = DataRefreshBus.version.value
 
     init {
-        handleIntent(DashboardIntent.Load)
+        loadDashboard()
+        viewModelScope.launch {
+            DataRefreshBus.version.collect { v ->
+                if (v != lastVersion) {
+                    lastVersion = v
+                    loadDashboard(silent = true)
+                }
+            }
+        }
     }
 
     override fun handleIntent(intent: DashboardIntent) {
         when (intent) {
             DashboardIntent.Load, DashboardIntent.Refresh -> loadDashboard()
+            DashboardIntent.PrevPeriod -> {
+                setState { copy(period = period.minusMonths(1)) }
+                loadDashboard()
+            }
+            DashboardIntent.NextPeriod -> {
+                if (!state.value.canGoNext) return
+                setState { copy(period = period.plusMonths(1)) }
+                loadDashboard()
+            }
         }
     }
 
-    private fun loadDashboard() {
+    private fun loadDashboard(silent: Boolean = false) {
         viewModelScope.launch {
-            setState { copy(isLoading = true, error = null) }
+            setState { copy(isLoading = if (silent) isLoading else true, error = null) }
 
+            val period = state.value.period
             val userResult = repository.getUserProfile()
             val accountResult = repository.getAccount()
-            val summaryResult = repository.getDashboardSummary()
+            val summaryResult = repository.getDashboardSummary(period.monthValue, period.year)
             val recentResult = repository.getRecentTransactions(limit = 5)
 
             if (userResult is Result.Success &&

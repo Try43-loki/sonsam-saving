@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 data class ForgotPasswordState(
     val email: String = "",
-    val step: Int = 1, // 1: Email, 2: Reset code, 3: New password
+    val step: Int = 1,
     val resetCode: String = "",
     val newPassword: String = "",
     val confirmPassword: String = "",
@@ -24,6 +24,7 @@ sealed interface ForgotPasswordIntent {
     data class EmailChanged(val value: String) : ForgotPasswordIntent
     data object RequestReset : ForgotPasswordIntent
     data class CodeChanged(val value: String) : ForgotPasswordIntent
+    data object SubmitCode : ForgotPasswordIntent
     data class PasswordChanged(val value: String) : ForgotPasswordIntent
     data class ConfirmPasswordChanged(val value: String) : ForgotPasswordIntent
     data object SubmitReset : ForgotPasswordIntent
@@ -58,6 +59,7 @@ class ForgotPasswordViewModel(private val authRepository: AuthRepository) : View
                 _state.value = _state.value.copy(confirmPassword = intent.value)
             }
             is ForgotPasswordIntent.RequestReset -> requestReset()
+            is ForgotPasswordIntent.SubmitCode -> submitCode()
             is ForgotPasswordIntent.SubmitReset -> submitReset()
             is ForgotPasswordIntent.DismissError -> {
                 _state.value = _state.value.copy(errorMessage = null)
@@ -95,6 +97,14 @@ class ForgotPasswordViewModel(private val authRepository: AuthRepository) : View
         }
     }
     
+    private fun submitCode() {
+        if (_state.value.resetCode.length != 6) {
+            _state.value = _state.value.copy(errorMessage = "Code must be 6 digits")
+            return
+        }
+        _state.value = _state.value.copy(step = 3, errorMessage = null)
+    }
+
     private fun submitReset() {
         if (_state.value.resetCode.length != 6) {
             _state.value = _state.value.copy(errorMessage = "Code must be 6 digits")

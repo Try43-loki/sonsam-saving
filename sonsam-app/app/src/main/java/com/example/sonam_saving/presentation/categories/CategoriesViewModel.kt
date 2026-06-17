@@ -3,7 +3,8 @@ package com.example.sonam_saving.presentation.categories
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
 import com.example.sonam_saving.domain.model.Category
 import kotlinx.coroutines.launch
 
@@ -17,7 +18,7 @@ sealed interface CategoriesIntent {
 }
 
 class CategoriesViewModel(
-    private val repository: MockFinanceRepository = MockFinanceRepository()
+    private val repository: FinanceRepository = ServiceLocator.finance
 ) : BaseViewModel<CategoriesState, CategoriesIntent, Nothing>(CategoriesState()) {
 
     init {

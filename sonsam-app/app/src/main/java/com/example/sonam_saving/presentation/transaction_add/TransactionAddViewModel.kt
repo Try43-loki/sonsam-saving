@@ -3,7 +3,8 @@ package com.example.sonam_saving.presentation.transaction_add
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
 import com.example.sonam_saving.domain.model.Category
 import com.example.sonam_saving.domain.model.CategoryType
 import com.example.sonam_saving.domain.model.TransactionSource
@@ -29,6 +30,7 @@ sealed interface TransactionAddIntent {
     data class AmountChanged(val value: String) : TransactionAddIntent
     data class TypeChanged(val type: TransactionType) : TransactionAddIntent
     data class CategorySelected(val id: String) : TransactionAddIntent
+    data class DateChanged(val date: LocalDate) : TransactionAddIntent
     data class NoteChanged(val value: String) : TransactionAddIntent
     data object Save : TransactionAddIntent
 }
@@ -37,13 +39,10 @@ sealed interface TransactionAddEffect {
     data object Saved : TransactionAddEffect
 }
 
-/**
- * Handles add and edit flows. Edit loads GET /transactions/:id (mock) and blocks transfer rows.
- */
 class TransactionAddViewModel(
     prefilledType: String?,
     private val transactionId: String?,
-    private val repository: MockFinanceRepository = MockFinanceRepository()
+    private val repository: FinanceRepository = ServiceLocator.finance
 ) : BaseViewModel<TransactionAddState, TransactionAddIntent, TransactionAddEffect>(
     TransactionAddState(
         type = when (prefilledType) {
@@ -73,6 +72,7 @@ class TransactionAddViewModel(
                 viewModelScope.launch { loadCategories(intent.type) }
             }
             is TransactionAddIntent.CategorySelected -> setState { copy(selectedCategoryId = intent.id) }
+            is TransactionAddIntent.DateChanged -> setState { copy(date = intent.date) }
             is TransactionAddIntent.NoteChanged -> setState { copy(note = intent.value.take(500)) }
             TransactionAddIntent.Save -> save()
         }
@@ -110,27 +110,47 @@ class TransactionAddViewModel(
     }
 
     private fun save() {
-        if (state.value.isTransferLocked) {
+        val current = state.value
+        if (current.isTransferLocked) {
             setState { copy(error = "Transfer transactions cannot be edited.") }
             return
         }
-        val amount = state.value.amountText.toBigDecimalOrNull()
+        val amount = current.amountText.toBigDecimalOrNull()
         if (amount == null || amount <= BigDecimal.ZERO) {
             setState { copy(error = "Enter a valid amount") }
             return
         }
-        if (state.value.selectedCategoryId == null) {
+        val categoryId = current.selectedCategoryId
+        if (categoryId == null) {
             setState { copy(error = "Pick a category") }
             return
         }
         viewModelScope.launch {
             setState { copy(isLoading = true) }
-            when (val res = repository.createTransaction(amount, state.value.type)) {
+            val result = if (current.isEditMode && transactionId != null) {
+                repository.updateTransaction(
+                    id = transactionId,
+                    amount = amount,
+                    categoryId = categoryId,
+                    date = current.date,
+                    note = current.note.ifBlank { null }
+                )
+            } else {
+                repository.createTransaction(
+                    amount = amount,
+                    type = current.type,
+                    categoryId = categoryId,
+                    date = current.date,
+                    note = current.note.ifBlank { null }
+                )
+            }
+            when (result) {
                 is Result.Success -> {
                     setState { copy(isLoading = false) }
                     sendEffect(TransactionAddEffect.Saved)
                 }
-                is Result.Error -> setState { copy(isLoading = false, error = res.message) }
+                is Result.Error -> setState { copy(isLoading = false, error = result.message) }
+                is Result.Unauthorized -> setState { copy(isLoading = false, error = "Session expired") }
                 else -> setState { copy(isLoading = false) }
             }
         }

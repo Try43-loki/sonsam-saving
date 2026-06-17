@@ -3,30 +3,30 @@ package com.example.sonam_saving.presentation.dashboard
 import com.example.sonam_saving.domain.model.DashboardSummary
 import com.example.sonam_saving.domain.model.RecentTransaction
 import java.math.BigDecimal
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 
-/** Everything the dashboard screen needs to draw. */
 data class DashboardState(
     val isLoading: Boolean = true,
     val firstName: String = "",
     val todayLabel: String = "",
     val balance: BigDecimal = BigDecimal.ZERO,
+    val period: YearMonth = YearMonth.now(),
     val summary: DashboardSummary? = null,
     val recent: List<RecentTransaction> = emptyList(),
     val savingsRateText: String? = null,
     val error: String? = null
-)
+) {
+    val periodLabel: String
+        get() = "${period.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${period.year}"
 
-sealed interface DashboardIntent {
-    /** Pull fresh mock (later: API) data when screen opens or user pulls to refresh. */
-    data object Load : DashboardIntent
-    data object Refresh : DashboardIntent
+    val canGoNext: Boolean get() = period < YearMonth.now()
 }
 
-sealed interface DashboardEffect {
-    /** User tapped Add Income — open add-transaction with type=income. */
-    data object OpenAddIncome : DashboardEffect
-    /** User tapped Add Expense — open add-transaction with type=expense. */
-    data object OpenAddExpense : DashboardEffect
-    /** User tapped a recent transaction row. */
-    data class OpenTransactionDetail(val transactionId: String) : DashboardEffect
+sealed interface DashboardIntent {
+    data object Load : DashboardIntent
+    data object Refresh : DashboardIntent
+    data object PrevPeriod : DashboardIntent
+    data object NextPeriod : DashboardIntent
 }

@@ -12,9 +12,13 @@ object MainRoutes {
     const val TRANSACTION_EDIT = "transaction_edit/{transactionId}"
     const val ANALYTICS = "analytics"
     const val SETTINGS = "settings"
+    const val EDIT_PROFILE = "edit_profile"
     const val CATEGORIES = "categories"
     const val TRANSFER = "transfer"
     const val NOTIFICATIONS = "notifications"
+    const val NOTIFICATION_SETTINGS = "notification_settings"
+    const val SCAN_QR = "scan_qr"
+    const val MY_QR = "my_qr"
 
     fun transactionDetail(id: String) = "transaction_detail/$id"
     fun transactionAdd(type: String) = "transaction_add?type=$type"

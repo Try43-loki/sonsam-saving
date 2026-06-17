@@ -4,16 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.sonam_saving.core.session.SessionManager
-import com.example.sonam_saving.data.local.TokenStore
 import com.example.sonam_saving.data.mock.MockUiConfig
-import com.example.sonam_saving.data.remote.RetrofitClient
-import com.example.sonam_saving.data.repository.AuthRepository
+import com.example.sonam_saving.di.ServiceLocator
 import com.example.sonam_saving.presentation.auth.forgot.ForgotPasswordScreen
 import com.example.sonam_saving.presentation.auth.forgot.ForgotPasswordViewModel
 import com.example.sonam_saving.presentation.auth.forgot.MockForgotPasswordViewModel
@@ -26,16 +23,12 @@ import com.example.sonam_saving.presentation.auth.register.RegisterViewModel
 import com.example.sonam_saving.presentation.auth.verify.MockVerifyEmailViewModel
 import com.example.sonam_saving.presentation.auth.verify.VerifyEmailScreen
 import com.example.sonam_saving.presentation.auth.verify.VerifyEmailViewModel
+import com.example.sonam_saving.ui.components.AppBackground
 
-/**
- * Root navigation: auth flow OR main app (tabs).
- * [MockUiConfig.SKIP_AUTH_FOR_PREVIEW] opens main UI directly for design review.
- */
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val context = LocalContext.current
-    val tokenStore = TokenStore(context)
+    val tokenStore = ServiceLocator.tokenStore
     val token by tokenStore.getToken().collectAsState(null)
 
     val startDestination = when {
@@ -44,6 +37,7 @@ fun AppNavigation() {
         else -> Routes.Main.route
     }
 
+    AppBackground {
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Routes.Login.route) {
             if (MockUiConfig.USE_MOCK_DATA) {
@@ -54,7 +48,7 @@ fun AppNavigation() {
                     onNavigateToForgotPassword = { navController.navigate(Routes.ForgotPassword.route) }
                 )
             } else {
-                val repo = AuthRepository(RetrofitClient(context).getAuthApiService(), tokenStore)
+                val repo = ServiceLocator.authRepository
                 LoginScreen(
                     viewModel = viewModel { LoginViewModel(repo) },
                     onNavigateToHome = { navController.navigate(Routes.Main.route) { popUpTo(0) } },
@@ -72,7 +66,7 @@ fun AppNavigation() {
                     onNavigateToLogin = { navController.popBackStack() }
                 )
             } else {
-                val repo = AuthRepository(RetrofitClient(context).getAuthApiService(), tokenStore)
+                val repo = ServiceLocator.authRepository
                 RegisterScreen(
                     viewModel = viewModel { RegisterViewModel(repo) },
                     onNavigateToVerify = { navController.navigate("verify_email/$it") },
@@ -90,7 +84,7 @@ fun AppNavigation() {
                     onNavigateToLogin = { navController.navigate(Routes.Login.route) { popUpTo(0) } }
                 )
             } else {
-                val repo = AuthRepository(RetrofitClient(context).getAuthApiService(), tokenStore)
+                val repo = ServiceLocator.authRepository
                 VerifyEmailScreen(
                     viewModel = viewModel { VerifyEmailViewModel(repo, email) },
                     onNavigateToHome = { navController.navigate(Routes.Main.route) { popUpTo(0) } },
@@ -103,7 +97,7 @@ fun AppNavigation() {
             val vm = if (MockUiConfig.USE_MOCK_DATA) {
                 viewModel { MockForgotPasswordViewModel() }
             } else {
-                val repo = AuthRepository(RetrofitClient(context).getAuthApiService(), tokenStore)
+                val repo = ServiceLocator.authRepository
                 viewModel { ForgotPasswordViewModel(repo) }
             }
             ForgotPasswordScreen(
@@ -118,10 +112,17 @@ fun AppNavigation() {
             )
         }
     }
+    }
 
     LaunchedEffect(Unit) {
         SessionManager.unauthorizedEvent.collect {
             navController.navigate(Routes.Login.route) { popUpTo(0) }
+        }
+    }
+
+    LaunchedEffect(token) {
+        if (token != null) {
+            ServiceLocator.pushRepository.registerCurrentToken()
         }
     }
 }

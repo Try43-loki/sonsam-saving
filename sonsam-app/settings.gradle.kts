@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sonam-Saving"
+rootProject.name = "Sonsam-Saving"
 include(":app")

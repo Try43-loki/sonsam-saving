@@ -7,10 +7,6 @@ import com.example.sonam_saving.domain.model.User
 import kotlinx.coroutines.delay
 import java.math.BigDecimal
 
-/**
- * Fake auth for UI preview — any valid-looking login succeeds without calling the server.
- * Replace with [com.example.sonam_saving.data.repository.AuthRepository] when connecting API.
- */
 class MockAuthRepository {
 
     suspend fun login(email: String, password: String): Result<AuthResult> {

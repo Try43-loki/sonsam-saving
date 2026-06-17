@@ -3,7 +3,8 @@ package com.example.sonam_saving.presentation.settings
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
 import com.example.sonam_saving.domain.model.AccountQr
 import com.example.sonam_saving.domain.model.NotificationSettings
 import com.example.sonam_saving.domain.model.UserProfile
@@ -21,7 +22,7 @@ sealed interface SettingsIntent {
 }
 
 class SettingsViewModel(
-    private val repository: MockFinanceRepository = MockFinanceRepository()
+    private val repository: FinanceRepository = ServiceLocator.finance
 ) : BaseViewModel<SettingsState, SettingsIntent, Nothing>(SettingsState()) {
 
     init {
@@ -43,6 +44,15 @@ class SettingsViewModel(
                     setState { copy(isLoading = false) }
                 }
             }
+        }
+    }
+
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            runCatching { ServiceLocator.pushRepository.unregisterCurrentToken() }
+            runCatching { ServiceLocator.authRepository.logout() }
+            ServiceLocator.tokenStore.clearAll()
+            onDone()
         }
     }
 }

@@ -2,21 +2,30 @@ package com.example.sonam_saving.presentation.transaction_list
 
 import androidx.lifecycle.viewModelScope
 import com.example.sonam_saving.core.base.BaseViewModel
+import com.example.sonam_saving.core.event.DataRefreshBus
 import com.example.sonam_saving.core.result.Result
-import com.example.sonam_saving.data.mock.MockFinanceRepository
-import com.example.sonam_saving.domain.model.TransactionType
+import com.example.sonam_saving.di.ServiceLocator
+import com.example.sonam_saving.domain.repository.FinanceRepository
+import com.example.sonam_saving.domain.model.CategoryType
 import kotlinx.coroutines.launch
 
-/**
- * Loads paginated transactions from mock data.
- * Later: pass filters to GET /transactions?type&page&limit.
- */
 class TransactionListViewModel(
-    private val repository: MockFinanceRepository = MockFinanceRepository()
-) : BaseViewModel<TransactionListState, TransactionListIntent, TransactionListEffect>(TransactionListState()) {
+    private val repository: FinanceRepository = ServiceLocator.finance
+) : BaseViewModel<TransactionListState, TransactionListIntent, Nothing>(TransactionListState()) {
+
+    private var lastVersion = DataRefreshBus.version.value
 
     init {
-        handleIntent(TransactionListIntent.Load)
+        loadCategories()
+        load()
+        viewModelScope.launch {
+            DataRefreshBus.version.collect { v ->
+                if (v != lastVersion) {
+                    lastVersion = v
+                    load(silent = true)
+                }
+            }
+        }
     }
 
     override fun handleIntent(intent: TransactionListIntent) {
@@ -24,15 +33,40 @@ class TransactionListViewModel(
             TransactionListIntent.Load -> load()
             is TransactionListIntent.FilterByType -> {
                 setState { copy(filterType = intent.type) }
-                load(intent.type)
+                load()
+            }
+            is TransactionListIntent.FilterBySource -> {
+                setState { copy(filterSource = intent.source) }
+                load()
+            }
+            is TransactionListIntent.FilterByCategory -> {
+                setState { copy(filterCategoryId = intent.categoryId) }
+                load()
             }
         }
     }
 
-    private fun load(filterType: TransactionType? = state.value.filterType) {
+    private fun loadCategories() {
         viewModelScope.launch {
-            setState { copy(isLoading = true, error = null) }
-            val result = repository.getTransactions(type = filterType)
+            val income = repository.getCategories(CategoryType.INCOME)
+            val expense = repository.getCategories(CategoryType.EXPENSE)
+            val all = buildList {
+                if (income is Result.Success) addAll(income.data)
+                if (expense is Result.Success) addAll(expense.data)
+            }
+            setState { copy(categories = all) }
+        }
+    }
+
+    private fun load(silent: Boolean = false) {
+        viewModelScope.launch {
+            setState { copy(isLoading = if (silent) isLoading else true, error = null) }
+            val s = state.value
+            val result = repository.getTransactions(
+                type = s.filterType,
+                source = s.filterSource,
+                categoryId = s.filterCategoryId
+            )
             when (result) {
                 is Result.Success -> setState { copy(isLoading = false, items = result.data.items) }
                 is Result.Error -> setState { copy(isLoading = false, error = result.message) }

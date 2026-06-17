@@ -12,7 +12,8 @@ suspend inline fun <T> safeApiCall(
     val envelope = apiCall()
     when {
         envelope.statusCode in 200..299 -> {
-            Result.Success(envelope.data!!)
+            @Suppress("UNCHECKED_CAST")
+            Result.Success((envelope.data ?: Unit) as T)
         }
         envelope.statusCode == 401 -> {
             Result.Unauthorized()

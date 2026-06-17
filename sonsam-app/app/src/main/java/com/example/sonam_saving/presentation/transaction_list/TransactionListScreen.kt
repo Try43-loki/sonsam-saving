@@ -1,99 +1,132 @@
 package com.example.sonam_saving.presentation.transaction_list
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sonam_saving.domain.model.TransactionSource
 import com.example.sonam_saving.domain.model.TransactionType
-import com.example.sonam_saving.ui.components.AmountText
-import com.example.sonam_saving.ui.components.CategoryIconBadge
-import com.example.sonam_saving.ui.components.SonamCard
+import com.example.sonam_saving.ui.components.*
 import com.example.sonam_saving.ui.theme.*
 import com.example.sonam_saving.ui.util.CategoryIcons
 import java.time.format.DateTimeFormatter
 
-/**
- * Transactions tab — filter chips + scrollable list (mock pagination).
- */
 @Composable
 fun TransactionListScreen(
     onTransactionClick: (String) -> Unit,
     viewModel: TransactionListViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val timeFormat = remember { DateTimeFormatter.ofPattern("hh:mm a") }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmBg)
-            .padding(20.dp)
-    ) {
-        Text("Transactions", style = MaterialTheme.typography.displaySmall, color = TextDark)
-        Spacer(Modifier.height(12.dp))
+    SonamScreen {
+        ScreenTitle("Transactions", "Filter by type or tap to view details")
 
-        // Filter row — maps to API ?type=income|expense
+        Spacer(Modifier.height(16.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip("All", state.filterType == null) {
+            SonamFilterChip("All", state.filterType == null) {
                 viewModel.handleIntent(TransactionListIntent.FilterByType(null))
             }
-            FilterChip("Income", state.filterType == TransactionType.INCOME) {
+            SonamFilterChip("Income", state.filterType == TransactionType.INCOME) {
                 viewModel.handleIntent(TransactionListIntent.FilterByType(TransactionType.INCOME))
             }
-            FilterChip("Expense", state.filterType == TransactionType.EXPENSE) {
+            SonamFilterChip("Expense", state.filterType == TransactionType.EXPENSE) {
                 viewModel.handleIntent(TransactionListIntent.FilterByType(TransactionType.EXPENSE))
             }
         }
 
+        Spacer(Modifier.height(8.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SonamFilterChip("Any source", state.filterSource == null) {
+                viewModel.handleIntent(TransactionListIntent.FilterBySource(null))
+            }
+            SonamFilterChip("Manual", state.filterSource == TransactionSource.MANUAL) {
+                viewModel.handleIntent(TransactionListIntent.FilterBySource(TransactionSource.MANUAL))
+            }
+            SonamFilterChip("Transfer", state.filterSource == TransactionSource.TRANSFER) {
+                viewModel.handleIntent(TransactionListIntent.FilterBySource(TransactionSource.TRANSFER))
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        CategoryFilterDropdown(
+            categories = state.categories,
+            selectedName = state.selectedCategoryName,
+            onSelect = { viewModel.handleIntent(TransactionListIntent.FilterByCategory(it)) }
+        )
+
         Spacer(Modifier.height(16.dp))
 
         when {
-            state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                CircularProgressIndicator(color = PrimaryTeal)
+            state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = PrimaryBlue)
             }
             state.error != null -> Text(state.error!!, color = ExpenseRed)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(state.items) { tx ->
-                    SonamCard(modifier = Modifier.clickable { onTransactionClick(tx.id) }) {
-                        Row {
-                            CategoryIconBadge(CategoryIcons.emojiFor(tx.categoryName))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(tx.categoryName, style = MaterialTheme.typography.titleMedium)
-                                tx.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextMuted) }
-                                Text(
-                                    tx.createdAt.atZone(java.time.ZoneId.systemDefault())
-                                        .format(DateTimeFormatter.ofPattern("hh:mm a")),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextLight
-                                )
-                            }
-                            AmountText(tx.amount, tx.type)
-                        }
-                    }
+            state.items.isEmpty() -> Text("No transactions yet", color = TextOnImageMuted, modifier = Modifier.padding(top = 24.dp))
+            else -> LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 88.dp)
+            ) {
+                items(state.items, key = { it.id }) { tx ->
+                    TransactionRow(
+                        emoji = CategoryIcons.emojiFor(tx.categoryName),
+                        title = tx.categoryName,
+                        subtitle = tx.note.orEmpty().ifBlank { tx.type.name.lowercase().replaceFirstChar { c -> c.titlecase() } },
+                        meta = tx.createdAt.atZone(java.time.ZoneId.systemDefault()).format(timeFormat),
+                        amount = tx.amount,
+                        type = tx.type,
+                        onClick = { onTransactionClick(tx.id) }
+                    )
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        shape = RoundedCornerShape(16.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = PrimaryTeal,
-            selectedLabelColor = CardWhite
+private fun CategoryFilterDropdown(
+    categories: List<com.example.sonam_saving.domain.model.Category>,
+    selectedName: String?,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it }
+    ) {
+        OutlinedTextField(
+            value = selectedName ?: "All categories",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Category") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            shape = SonamFieldShape,
+            colors = sonamTextFieldColors(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
         )
-    )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("All categories") },
+                onClick = { onSelect(null); expanded = false }
+            )
+            categories.forEach { cat ->
+                DropdownMenuItem(
+                    text = { Text(cat.name) },
+                    onClick = { onSelect(cat.id); expanded = false }
+                )
+            }
+        }
+    }
 }

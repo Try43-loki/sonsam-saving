@@ -6,10 +6,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/**
- * Fake data shaped like real API responses from ANDROID_APP_INSTRUCTIONS.md.
- * Used only for UI preview — replace with repository + Retrofit later.
- */
 object MockData {
 
     private fun instant(iso: String) = Instant.parse(iso)
@@ -94,6 +90,13 @@ object MockData {
         TrendPoint("May 2026", BigDecimal("1000.00"), BigDecimal("270.00"), BigDecimal("730.00"))
     )
 
+    val weeklyReport = listOf(
+        WeeklyReport("Week 1", LocalDate.parse("2026-05-01"), LocalDate.parse("2026-05-07"), BigDecimal("500.00"), BigDecimal("90.00"), BigDecimal("410.00")),
+        WeeklyReport("Week 2", LocalDate.parse("2026-05-08"), LocalDate.parse("2026-05-14"), BigDecimal("200.00"), BigDecimal("75.00"), BigDecimal("125.00")),
+        WeeklyReport("Week 3", LocalDate.parse("2026-05-15"), LocalDate.parse("2026-05-21"), BigDecimal("0.00"), BigDecimal("60.00"), BigDecimal("-60.00")),
+        WeeklyReport("Week 4", LocalDate.parse("2026-05-22"), LocalDate.parse("2026-05-28"), BigDecimal("300.00"), BigDecimal("45.00"), BigDecimal("255.00"))
+    )
+
     val notifications = listOf(
         AppNotification("1", "Transfer Received", "You received 20.00 from Jane Doe", false, instant("2026-05-10T14:00:00.000Z")),
         AppNotification("2", "Low Balance Alert", "Your balance is below 50.00", true, instant("2026-05-08T09:00:00.000Z")),
@@ -107,7 +110,6 @@ object MockData {
         lowBalanceThreshold = BigDecimal("50.00")
     )
 
-    // Tiny 1x1 PNG as data URL — enough to show QR layout in UI preview
     val accountQr = AccountQr(
         accountNumber = account.accountNumber,
         ownerName = currentUser.fullName,
