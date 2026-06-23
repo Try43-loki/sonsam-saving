@@ -28,6 +28,14 @@ class TransactionListViewModel(
         }
     }
 
+    fun refreshIfStale() {
+        val current = DataRefreshBus.version.value
+        if (current != lastVersion) {
+            lastVersion = current
+            load(silent = true)
+        }
+    }
+
     override fun handleIntent(intent: TransactionListIntent) {
         when (intent) {
             TransactionListIntent.Load -> load()

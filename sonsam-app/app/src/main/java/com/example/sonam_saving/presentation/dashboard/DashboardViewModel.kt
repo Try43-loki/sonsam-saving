@@ -30,6 +30,15 @@ class DashboardViewModel(
         }
     }
 
+    /** Called when the screen returns to the foreground; reloads only if data changed elsewhere. */
+    fun refreshIfStale() {
+        val current = DataRefreshBus.version.value
+        if (current != lastVersion) {
+            lastVersion = current
+            loadDashboard(silent = true)
+        }
+    }
+
     override fun handleIntent(intent: DashboardIntent) {
         when (intent) {
             DashboardIntent.Load, DashboardIntent.Refresh -> loadDashboard()

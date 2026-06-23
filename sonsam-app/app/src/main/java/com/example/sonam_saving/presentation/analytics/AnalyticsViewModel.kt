@@ -57,6 +57,14 @@ class AnalyticsViewModel(
         }
     }
 
+    fun refreshIfStale() {
+        val current = DataRefreshBus.version.value
+        if (current != lastVersion) {
+            lastVersion = current
+            load(silent = true)
+        }
+    }
+
     override fun handleIntent(intent: AnalyticsIntent) {
         when (intent) {
             AnalyticsIntent.Load -> load()

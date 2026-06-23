@@ -49,12 +49,16 @@ suspend inline fun <T> safeApiCall(
     } catch (parseError: Exception) {
         Result.Error(
             statusCode = e.code(),
-            message = e.message ?: "HTTP Error ${e.code()}",
-            error = e.message
+            message = "Something went wrong. Please try again.",
+            error = "HTTP ${e.code()}"
         )
     }
 } catch (e: IOException) {
-    Result.Error(message = "Network error: ${e.message ?: "No internet connection"}")
+    val message = when (e) {
+        is java.net.SocketTimeoutException -> "Connection timed out. Please try again."
+        else -> "Unable to connect. Please check your internet connection and try again."
+    }
+    Result.Error(message = message)
 } catch (e: Exception) {
-    Result.Error(message = "Unexpected error: ${e.message ?: "Unknown"}")
+    Result.Error(message = "Something went wrong. Please try again.")
 }

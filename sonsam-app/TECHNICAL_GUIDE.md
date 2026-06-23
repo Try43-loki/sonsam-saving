@@ -33,16 +33,18 @@ Sonsam Saving is an Android app that helps users:
 
 ### Tech stack (high level)
 
-| Layer | Technology |
-|-------|------------|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Architecture | MVI-style (State + Intent + Effect) |
-| Navigation | Navigation Compose |
-| Networking | Retrofit + OkHttp + Gson |
-| Local storage | DataStore (JWT tokens) |
-| Push | Firebase Cloud Messaging (FCM) |
-| DI | Manual (`ServiceLocator`) |
+
+| Layer         | Technology                          |
+| ------------- | ----------------------------------- |
+| Language      | Kotlin                              |
+| UI            | Jetpack Compose + Material 3        |
+| Architecture  | MVI-style (State + Intent + Effect) |
+| Navigation    | Navigation Compose                  |
+| Networking    | Retrofit + OkHttp + Gson            |
+| Local storage | DataStore (JWT tokens)              |
+| Push          | Firebase Cloud Messaging (FCM)      |
+| DI            | Manual (`ServiceLocator`)           |
+
 
 ### Architecture pattern
 
@@ -129,18 +131,20 @@ sonsam-app/
 
 ### Folder responsibilities
 
-| Folder | Purpose | Example files |
-|--------|---------|---------------|
-| `core/` | App-wide helpers | `Result.kt`, `BaseViewModel.kt`, `DataRefreshBus.kt` |
-| `data/local/` | Persist tokens locally | `TokenStore.kt`, `AppPreferences.kt` |
-| `data/remote/api/` | Retrofit interfaces (one per API area) | `TransactionApiService.kt` |
-| `data/remote/dto/` | JSON models from API | `FinanceDtos.kt` |
-| `data/remote/mapper/` | Convert DTO → domain | `FinanceMappers.kt` |
-| `data/repository/` | Call API + map results | `ApiFinanceRepository.kt` |
-| `domain/model/` | Clean models for UI/logic | `FinanceModels.kt` |
-| `domain/repository/` | Contracts ViewModels depend on | `FinanceRepository.kt` |
-| `presentation/*/` | Screen + ViewModel + Contract | `DashboardScreen.kt`, `DashboardViewModel.kt` |
-| `di/` | Wire dependencies | `ServiceLocator.kt` |
+
+| Folder                | Purpose                                | Example files                                        |
+| --------------------- | -------------------------------------- | ---------------------------------------------------- |
+| `core/`               | App-wide helpers                       | `Result.kt`, `BaseViewModel.kt`, `DataRefreshBus.kt` |
+| `data/local/`         | Persist tokens locally                 | `TokenStore.kt`, `AppPreferences.kt`                 |
+| `data/remote/api/`    | Retrofit interfaces (one per API area) | `TransactionApiService.kt`                           |
+| `data/remote/dto/`    | JSON models from API                   | `FinanceDtos.kt`                                     |
+| `data/remote/mapper/` | Convert DTO → domain                   | `FinanceMappers.kt`                                  |
+| `data/repository/`    | Call API + map results                 | `ApiFinanceRepository.kt`                            |
+| `domain/model/`       | Clean models for UI/logic              | `FinanceModels.kt`                                   |
+| `domain/repository/`  | Contracts ViewModels depend on         | `FinanceRepository.kt`                               |
+| `presentation/*/`     | Screen + ViewModel + Contract          | `DashboardScreen.kt`, `DashboardViewModel.kt`        |
+| `di/`                 | Wire dependencies                      | `ServiceLocator.kt`                                  |
+
 
 ---
 
@@ -148,11 +152,13 @@ sonsam-app/
 
 Dependencies are managed in **two Gradle files**. Beginners should understand both:
 
-| File | Purpose |
-|------|---------|
-| **`gradle/libs.versions.toml`** | Version catalog — defines library names, versions, and Gradle plugins |
-| **`build.gradle.kts`** (project root) | Declares plugins with `apply false` (shared across modules) |
-| **`app/build.gradle.kts`** | Applies plugins + `implementation(...)` dependencies for the app |
+
+| File                                  | Purpose                                                               |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `**gradle/libs.versions.toml`**       | Version catalog — defines library names, versions, and Gradle plugins |
+| `**build.gradle.kts**` (project root) | Declares plugins with `apply false` (shared across modules)           |
+| `**app/build.gradle.kts**`            | Applies plugins + `implementation(...)` dependencies for the app      |
+
 
 After editing either file → **Sync Project with Gradle Files** in Android Studio.
 
@@ -307,20 +313,22 @@ dependencies {
 
 #### E. Master table — library → Gradle → usage
 
-| Library | `libs.versions.toml` alias | `app/build.gradle.kts` | Used in project for |
-|---------|---------------------------|--------------------------|---------------------|
-| Jetpack Compose | `androidx-compose-*` | `platform(libs.androidx.compose.bom)` + ui/material3 | All screens |
-| Material 3 | `androidx-compose-material3` | `implementation(libs.androidx.compose.material3)` | Theme, buttons, cards |
-| ViewModel Compose | *(inline version)* | `lifecycle-viewmodel-compose:2.10.0` | `viewModel()` in Composables |
-| Navigation Compose | `androidx-navigation-compose` | `implementation(libs.androidx.navigation.compose)` | `AppNavigation`, `MainNavigation` |
-| DataStore | `androidx-datastore-preferences` | `implementation(libs.androidx.datastore.preferences)` | `TokenStore` |
-| Retrofit | `retrofit`, `retrofit-gson` | `implementation(libs.retrofit)` | API services |
-| OkHttp | `okhttp`, `okhttp-logging` | `implementation(libs.okhttp)` | Auth interceptor, logging |
-| Gson | `gson` | `implementation(libs.gson)` | JSON parsing |
-| **CameraX** | `androidx-camera-*` | 4× `implementation(libs.androidx.camera.*)` | `ScanQrScreen` camera preview |
-| **ML Kit Barcode** | `mlkit-barcode-scanning` | `implementation(libs.mlkit.barcode.scanning)` | QR decode |
-| Firebase Messaging | `firebase-bom`, `firebase-messaging` | `platform` + `implementation` | Push notifications |
-| Google Services plugin | `google-services` (plugins) | `alias(libs.plugins.google.services)` | Reads `google-services.json` |
+
+| Library                | `libs.versions.toml` alias           | `app/build.gradle.kts`                                | Used in project for               |
+| ---------------------- | ------------------------------------ | ----------------------------------------------------- | --------------------------------- |
+| Jetpack Compose        | `androidx-compose-*`                 | `platform(libs.androidx.compose.bom)` + ui/material3  | All screens                       |
+| Material 3             | `androidx-compose-material3`         | `implementation(libs.androidx.compose.material3)`     | Theme, buttons, cards             |
+| ViewModel Compose      | *(inline version)*                   | `lifecycle-viewmodel-compose:2.10.0`                  | `viewModel()` in Composables      |
+| Navigation Compose     | `androidx-navigation-compose`        | `implementation(libs.androidx.navigation.compose)`    | `AppNavigation`, `MainNavigation` |
+| DataStore              | `androidx-datastore-preferences`     | `implementation(libs.androidx.datastore.preferences)` | `TokenStore`                      |
+| Retrofit               | `retrofit`, `retrofit-gson`          | `implementation(libs.retrofit)`                       | API services                      |
+| OkHttp                 | `okhttp`, `okhttp-logging`           | `implementation(libs.okhttp)`                         | Auth interceptor, logging         |
+| Gson                   | `gson`                               | `implementation(libs.gson)`                           | JSON parsing                      |
+| **CameraX**            | `androidx-camera-`*                  | 4× `implementation(libs.androidx.camera.*)`           | `ScanQrScreen` camera preview     |
+| **ML Kit Barcode**     | `mlkit-barcode-scanning`             | `implementation(libs.mlkit.barcode.scanning)`         | QR decode                         |
+| Firebase Messaging     | `firebase-bom`, `firebase-messaging` | `platform` + `implementation`                         | Push notifications                |
+| Google Services plugin | `google-services` (plugins)          | `alias(libs.plugins.google.services)`                 | Reads `google-services.json`      |
+
 
 ---
 
@@ -356,12 +364,14 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `app/build.gradle.kts` | Enables `compose = true` |
-| `ui/theme/Theme.kt` | Colors, typography |
+
+| File                               | Role                          |
+| ---------------------------------- | ----------------------------- |
+| `app/build.gradle.kts`             | Enables `compose = true`      |
+| `ui/theme/Theme.kt`                | Colors, typography            |
 | `ui/components/SonamComponents.kt` | Reusable buttons, cards, rows |
-| `presentation/*/ *Screen.kt` | Feature screens |
+| `presentation/*/ *Screen.kt`       | Feature screens               |
+
 
 **How screens observe data:**
 
@@ -398,11 +408,13 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `navigation/AppNavigation.kt` | Root: Login / Register / Main |
+
+| File                           | Role                                          |
+| ------------------------------ | --------------------------------------------- |
+| `navigation/AppNavigation.kt`  | Root: Login / Register / Main                 |
 | `navigation/MainNavigation.kt` | Tabs: Home, Transactions, Analytics, Settings |
-| `navigation/MainRoutes.kt` | Route string constants |
+| `navigation/MainRoutes.kt`     | Route string constants                        |
+
 
 **Example route:**
 
@@ -440,19 +452,23 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `core/base/BaseViewModel.kt` | Shared `state`, `effect`, `handleIntent()` |
-| `presentation/*/ *ViewModel.kt` | Feature logic |
-| `presentation/*/ *Contract.kt` | `State`, `Intent`, `Effect` types (some features) |
+
+| File                            | Role                                              |
+| ------------------------------- | ------------------------------------------------- |
+| `core/base/BaseViewModel.kt`    | Shared `state`, `effect`, `handleIntent()`        |
+| `presentation/*/ *ViewModel.kt` | Feature logic                                     |
+| `presentation/*/ *Contract.kt`  | `State`, `Intent`, `Effect` types (some features) |
+
 
 **MVI pattern in this project:**
 
-| Piece | Meaning | Example |
-|-------|---------|---------|
-| **State** | What UI shows now | `DashboardState(isLoading, balance, error)` |
-| **Intent** | User or system action | `DashboardIntent.Refresh` |
-| **Effect** | One-time events | Navigate, show toast |
+
+| Piece      | Meaning               | Example                                     |
+| ---------- | --------------------- | ------------------------------------------- |
+| **State**  | What UI shows now     | `DashboardState(isLoading, balance, error)` |
+| **Intent** | User or system action | `DashboardIntent.Refresh`                   |
+| **Effect** | One-time events       | Navigate, show toast                        |
+
 
 ---
 
@@ -494,14 +510,16 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `data/remote/ApiConfig.kt` | `BASE_URL` |
-| `data/remote/RetrofitClient.kt` | Builds Retrofit + OkHttp |
-| `data/remote/GsonProvider.kt` | Custom date/time parsing |
-| `data/remote/api/*ApiService.kt` | Endpoint definitions |
-| `data/remote/envelope/ApiEnvelope.kt` | Standard API wrapper |
+
+| File                                  | Role                       |
+| ------------------------------------- | -------------------------- |
+| `data/remote/ApiConfig.kt`            | `BASE_URL`                 |
+| `data/remote/RetrofitClient.kt`       | Builds Retrofit + OkHttp   |
+| `data/remote/GsonProvider.kt`         | Custom date/time parsing   |
+| `data/remote/api/*ApiService.kt`      | Endpoint definitions       |
+| `data/remote/envelope/ApiEnvelope.kt` | Standard API wrapper       |
 | `data/remote/envelope/safeApiCall.kt` | Safe call + error handling |
+
 
 **API response shape (envelope):**
 
@@ -540,12 +558,14 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `data/local/AppPreferences.kt` | DataStore instance + key names |
-| `data/local/TokenStore.kt` | `saveToken()`, `getToken()`, `clearAll()` |
-| `data/remote/interceptor/AuthInterceptor.kt` | Adds `Authorization: Bearer <token>` |
-| `data/remote/interceptor/TokenAuthenticator.kt` | Handles 401 / refresh failure |
+
+| File                                            | Role                                      |
+| ----------------------------------------------- | ----------------------------------------- |
+| `data/local/AppPreferences.kt`                  | DataStore instance + key names            |
+| `data/local/TokenStore.kt`                      | `saveToken()`, `getToken()`, `clearAll()` |
+| `data/remote/interceptor/AuthInterceptor.kt`    | Adds `Authorization: Bearer <token>`      |
+| `data/remote/interceptor/TokenAuthenticator.kt` | Handles 401 / refresh failure             |
+
 
 ---
 
@@ -583,13 +603,15 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
-| `app/google-services.json` | Firebase project config (required) |
-| `app/build.gradle.kts` | `google-services` plugin + `firebase-messaging` |
-| `push/SonsamMessagingService.kt` | `onNewToken`, `onMessageReceived` |
-| `data/repository/PushRepository.kt` | `POST /devices`, `POST /devices/unregister` |
-| `AndroidManifest.xml` | `POST_NOTIFICATIONS`, FCM service |
+
+| File                                | Role                                            |
+| ----------------------------------- | ----------------------------------------------- |
+| `app/google-services.json`          | Firebase project config (required)              |
+| `app/build.gradle.kts`              | `google-services` plugin + `firebase-messaging` |
+| `push/SonsamMessagingService.kt`    | `onNewToken`, `onMessageReceived`               |
+| `data/repository/PushRepository.kt` | `POST /devices`, `POST /devices/unregister`     |
+| `AndroidManifest.xml`               | `POST_NOTIFICATIONS`, FCM service               |
+
 
 ---
 
@@ -624,13 +646,15 @@ dependencies {
 }
 ```
 
-| CameraX artifact | Role |
-|------------------|------|
-| `camera-core` | Core CameraX API |
-| `camera-camera2` | Camera2 backend (actual device camera) |
-| `camera-lifecycle` | Binds camera to `LifecycleOwner` (auto start/stop) |
-| `camera-view` | `PreviewView` Composable/view for live preview |
-| `barcode-scanning` (ML Kit) | Reads QR/barcode from `ImageProxy` frames |
+
+| CameraX artifact            | Role                                               |
+| --------------------------- | -------------------------------------------------- |
+| `camera-core`               | Core CameraX API                                   |
+| `camera-camera2`            | Camera2 backend (actual device camera)             |
+| `camera-lifecycle`          | Binds camera to `LifecycleOwner` (auto start/stop) |
+| `camera-view`               | `PreviewView` Composable/view for live preview     |
+| `barcode-scanning` (ML Kit) | Reads QR/barcode from `ImageProxy` frames          |
+
 
 **AndroidManifest permission** (required at runtime too):
 
@@ -651,10 +675,12 @@ dependencies {
 
 **Key files:**
 
-| File | Role |
-|------|------|
+
+| File                                      | Role                              |
+| ----------------------------------------- | --------------------------------- |
 | `presentation/qr_scanner/ScanQrScreen.kt` | Camera preview + barcode analyzer |
-| `AndroidManifest.xml` | `CAMERA` permission |
+| `AndroidManifest.xml`                     | `CAMERA` permission               |
+
 
 ---
 
@@ -665,8 +691,8 @@ dependencies {
 1. **Install Android Studio** (with Android SDK 36).
 2. **Clone/open** `sonsam-app`.
 3. **Add Firebase config:**
-   - Place `google-services.json` in `app/google-services.json`
-   - Package name must be `com.example.sonam_saving`
+  - Place `google-services.json` in `app/google-services.json`
+  - Package name must be `com.example.sonam_saving`
 4. **Sync Gradle** (Android Studio: *File → Sync Project with Gradle Files*).
 5. **Run** on emulator or physical device.
 
@@ -703,11 +729,13 @@ object MockUiConfig {
 }
 ```
 
-| Flag | When to use |
-|------|-------------|
-| `USE_MOCK_DATA = true` | UI design / offline demo |
-| `USE_MOCK_DATA = false` | Normal development with backend |
-| `SKIP_AUTH_FOR_PREVIEW = true` | Jump straight to Home tab |
+
+| Flag                           | When to use                     |
+| ------------------------------ | ------------------------------- |
+| `USE_MOCK_DATA = true`         | UI design / offline demo        |
+| `USE_MOCK_DATA = false`        | Normal development with backend |
+| `SKIP_AUTH_FOR_PREVIEW = true` | Jump straight to Home tab       |
+
 
 **Wiring:** `di/ServiceLocator.kt` picks `MockFinanceRepository` or `ApiFinanceRepository`.
 
@@ -763,14 +791,16 @@ override suspend fun getCustomReport(): Result<CustomReport> =
 
 ### 4.5 Authentication setup (required files)
 
-| Step | File | What happens |
-|------|------|--------------|
-| 1 | `AuthApiService.kt` | Login/register/reset endpoints |
-| 2 | `AuthRepository.kt` | Calls API, saves token via `TokenStore` |
-| 3 | `AuthInterceptor.kt` | Attaches JWT to protected requests |
-| 4 | `TokenAuthenticator.kt` | Clears session on 401 |
-| 5 | `AppNavigation.kt` | Shows Login if no token |
-| 6 | `LoginViewModel.kt` | Handles login form |
+
+| Step | File                    | What happens                            |
+| ---- | ----------------------- | --------------------------------------- |
+| 1    | `AuthApiService.kt`     | Login/register/reset endpoints          |
+| 2    | `AuthRepository.kt`     | Calls API, saves token via `TokenStore` |
+| 3    | `AuthInterceptor.kt`    | Attaches JWT to protected requests      |
+| 4    | `TokenAuthenticator.kt` | Clears session on 401                   |
+| 5    | `AppNavigation.kt`      | Shows Login if no token                 |
+| 6    | `LoginViewModel.kt`     | Handles login form                      |
+
 
 **Public endpoints (no token):** paths containing `/auth/login`, `/auth/register`, etc. — see `AuthInterceptor.kt`.
 
@@ -778,18 +808,20 @@ override suspend fun getCustomReport(): Result<CustomReport> =
 
 ### 4.6 Push notifications setup (required files)
 
-| Step | File | Action |
-|------|------|--------|
-| 1 | `app/google-services.json` | Add from Firebase / backend team |
-| 2 | `build.gradle.kts` (root) | `google-services` plugin `apply false` |
-| 3 | `app/build.gradle.kts` | Apply plugin + `firebase-messaging` |
-| 4 | `DeviceApiService.kt` | Register/unregister FCM token |
-| 5 | `PushRepository.kt` | Get FCM token + call API |
-| 6 | `SonsamMessagingService.kt` | Handle incoming pushes |
-| 7 | `SonamSavingApplication.kt` | Create notification channel |
-| 8 | `MainActivity.kt` | Request `POST_NOTIFICATIONS` (Android 13+) |
-| 9 | `AppNavigation.kt` | Register token after login |
-| 10 | `SettingsViewModel.kt` | Unregister on logout |
+
+| Step | File                        | Action                                     |
+| ---- | --------------------------- | ------------------------------------------ |
+| 1    | `app/google-services.json`  | Add from Firebase / backend team           |
+| 2    | `build.gradle.kts` (root)   | `google-services` plugin `apply false`     |
+| 3    | `app/build.gradle.kts`      | Apply plugin + `firebase-messaging`        |
+| 4    | `DeviceApiService.kt`       | Register/unregister FCM token              |
+| 5    | `PushRepository.kt`         | Get FCM token + call API                   |
+| 6    | `SonsamMessagingService.kt` | Handle incoming pushes                     |
+| 7    | `SonamSavingApplication.kt` | Create notification channel                |
+| 8    | `MainActivity.kt`           | Request `POST_NOTIFICATIONS` (Android 13+) |
+| 9    | `AppNavigation.kt`          | Register token after login                 |
+| 10   | `SettingsViewModel.kt`      | Unregister on logout                       |
+
 
 ---
 
@@ -843,12 +875,14 @@ ViewModel calls repository.getAccount()
 
 ### 5.4 Error handling
 
-| Result type | Meaning | Typical UI action |
-|-------------|---------|-------------------|
-| `Result.Success` | OK | Show data |
-| `Result.Error` | Validation / server / network | Show error message |
-| `Result.Unauthorized` | 401 | Force logout via `SessionManager` |
-| `Result.Loading` | In progress | Show spinner |
+
+| Result type           | Meaning                       | Typical UI action                 |
+| --------------------- | ----------------------------- | --------------------------------- |
+| `Result.Success`      | OK                            | Show data                         |
+| `Result.Error`        | Validation / server / network | Show error message                |
+| `Result.Unauthorized` | 401                           | Force logout via `SessionManager` |
+| `Result.Loading`      | In progress                   | Show spinner                      |
+
 
 **Network errors** (no connection, timeout) are caught in `safeApiCall.kt` as `Result.Error` with message like `"Network error: ..."`.
 
@@ -909,6 +943,8 @@ sequenceDiagram
     DashboardViewModel-->>DashboardScreen: DashboardState updated
     DashboardScreen-->>User: Balance, summary, recent list
 ```
+
+
 
 ### 6.2 Step-by-step (file by file)
 
@@ -1076,49 +1112,59 @@ TransactionAddScreen
 
 ### Configuration
 
-| File | Purpose |
-|------|---------|
-| `gradle/libs.versions.toml` | Library versions |
-| `app/build.gradle.kts` | Dependencies |
-| `data/remote/ApiConfig.kt` | Backend URL |
-| `data/mock/MockUiConfig.kt` | Mock vs real API |
+
+| File                               | Purpose                |
+| ---------------------------------- | ---------------------- |
+| `gradle/libs.versions.toml`        | Library versions       |
+| `app/build.gradle.kts`             | Dependencies           |
+| `data/remote/ApiConfig.kt`         | Backend URL            |
+| `data/mock/MockUiConfig.kt`        | Mock vs real API       |
 | `app/src/main/AndroidManifest.xml` | Permissions & services |
+
 
 ### Networking stack
 
-| File | Purpose |
-|------|---------|
-| `data/remote/RetrofitClient.kt` | Retrofit + OkHttp builder |
-| `data/remote/envelope/ApiEnvelope.kt` | Response wrapper |
-| `data/remote/envelope/safeApiCall.kt` | Safe API execution |
-| `data/remote/api/*.kt` | Endpoint interfaces |
-| `data/remote/dto/**/*.kt` | Request/response JSON models |
-| `data/remote/mapper/FinanceMappers.kt` | DTO → domain |
+
+| File                                   | Purpose                      |
+| -------------------------------------- | ---------------------------- |
+| `data/remote/RetrofitClient.kt`        | Retrofit + OkHttp builder    |
+| `data/remote/envelope/ApiEnvelope.kt`  | Response wrapper             |
+| `data/remote/envelope/safeApiCall.kt`  | Safe API execution           |
+| `data/remote/api/*.kt`                 | Endpoint interfaces          |
+| `data/remote/dto/**/*.kt`              | Request/response JSON models |
+| `data/remote/mapper/FinanceMappers.kt` | DTO → domain                 |
+
 
 ### Auth & session
 
-| File | Purpose |
-|------|---------|
-| `data/local/TokenStore.kt` | Save/read JWT |
-| `data/repository/AuthRepository.kt` | Login/logout/register |
-| `data/remote/interceptor/AuthInterceptor.kt` | Bearer token header |
-| `navigation/AppNavigation.kt` | Auth gate |
+
+| File                                         | Purpose               |
+| -------------------------------------------- | --------------------- |
+| `data/local/TokenStore.kt`                   | Save/read JWT         |
+| `data/repository/AuthRepository.kt`          | Login/logout/register |
+| `data/remote/interceptor/AuthInterceptor.kt` | Bearer token header   |
+| `navigation/AppNavigation.kt`                | Auth gate             |
+
 
 ### DI & app entry
 
-| File | Purpose |
-|------|---------|
-| `SonamSavingApplication.kt` | Init ServiceLocator |
-| `di/ServiceLocator.kt` | Provides repositories |
-| `MainActivity.kt` | Compose entry point |
+
+| File                        | Purpose               |
+| --------------------------- | --------------------- |
+| `SonamSavingApplication.kt` | Init ServiceLocator   |
+| `di/ServiceLocator.kt`      | Provides repositories |
+| `MainActivity.kt`           | Compose entry point   |
+
 
 ### UI pattern (per feature)
 
-| File pattern | Purpose |
-|--------------|---------|
-| `*Screen.kt` | Compose UI |
-| `*ViewModel.kt` | State + intents |
-| `*Contract.kt` | State/Intent/Effect types (optional) |
+
+| File pattern    | Purpose                              |
+| --------------- | ------------------------------------ |
+| `*Screen.kt`    | Compose UI                           |
+| `*ViewModel.kt` | State + intents                      |
+| `*Contract.kt`  | State/Intent/Effect types (optional) |
+
 
 ---
 
@@ -1145,13 +1191,15 @@ TransactionAddScreen
 
 ## Appendix C — Common issues
 
-| Problem | Likely cause | Fix |
-|---------|--------------|-----|
-| Network error to `127.0.0.1:3000` | Local URL without `adb reverse` | Use deployed HTTPS URL in `ApiConfig.kt` |
-| 401 on all requests | Token expired / not saved | Log in again; check `TokenStore` |
-| Push not received | Missing `google-services.json` or token not registered | Verify Firebase + login flow |
-| Balance not updating after add | Old bug (fixed) | `DataRefreshBus` reloads dashboard |
-| Slow first API call | Render cold start | Wait or retry; upgrade Render plan |
+
+| Problem                           | Likely cause                                           | Fix                                      |
+| --------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| Network error to `127.0.0.1:3000` | Local URL without `adb reverse`                        | Use deployed HTTPS URL in `ApiConfig.kt` |
+| 401 on all requests               | Token expired / not saved                              | Log in again; check `TokenStore`         |
+| Push not received                 | Missing `google-services.json` or token not registered | Verify Firebase + login flow             |
+| Balance not updating after add    | Old bug (fixed)                                        | `DataRefreshBus` reloads dashboard       |
+| Slow first API call               | Render cold start                                      | Wait or retry; upgrade Render plan       |
+
 
 ---
 
